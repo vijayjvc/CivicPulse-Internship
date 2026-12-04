@@ -36,3 +36,18 @@ Thumbs.db
 # DuckDB database files
 *.duckdb
 *.db
+# Private and local databases
+*.duckdb
+*.db
+*.sqlite
+*.sqlite3
+
+# Private source data
+data/raw/
+data/private/
+
+# Python environment
+.venv/
+
+# CSV data files
+*.csv
