@@ -1,10 +1,11 @@
-﻿name: CivicPulse CI
+﻿
+name: CivicPulse CI
 
 on:
   push:
     branches: [main, setup/project-bootstrap, "feature/**"]
   pull_request:
-    branches: [main]
+    branches: [main, setup/project-bootstrap]
 
 jobs:
   test:
@@ -22,7 +23,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install polars pandera pytest
+          pip install -r requirements.txt
 
       - name: Run automated tests
-        run: pytest -v
+        run: python -m pytest -v

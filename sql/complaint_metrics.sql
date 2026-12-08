@@ -1,29 +1,11 @@
 
--- 1. Overall complaint count
-SELECT
-    COUNT(*) AS total_complaints
-FROM read_parquet('data/clean/cleaned_dockets.parquet');
-
-
--- 2. Eligible complaint count
-SELECT
-    COUNT(*) AS eligible_complaints
-FROM read_parquet('data/clean/cleaned_dockets.parquet')
-WHERE eligible = TRUE;
-
-
--- 3. Complaint count by status
-SELECT
-    status,
-    COUNT(*) AS complaint_count
-FROM read_parquet('data/clean/cleaned_dockets.parquet')
-GROUP BY status
-ORDER BY complaint_count DESC;
-
-
--- 4. Median restoration hours
-SELECT
-    MEDIAN(restore_hours) AS median_restoration_hours
-FROM read_parquet('data/clean/cleaned_dockets.parquet')
-WHERE eligible = TRUE
-  AND restore_hours IS NOT NULL;
+-- CivicPulse metric ownership
+--
+-- The five business measures are centrally calculated in:
+-- pipeline/measures.py
+--
+-- Do not independently calculate volume, median time to close,
+-- P90 time to close, open backlog or on-time closure share here.
+--
+-- This file is intentionally retained as a reference for the
+-- central metric ownership decision.

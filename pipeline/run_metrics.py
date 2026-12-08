@@ -1,52 +1,61 @@
 
 from pathlib import Path
-import os
-import duckdb
+import pandas as pd
 
-# 1. Identify project directory
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-
-SQL_FILE = PROJECT_ROOT / "sql" / "complaint_metrics.sql"
-PARQUET_FILE = (
-    PROJECT_ROOT
-    / "data"
-    / "clean"
-    / "cleaned_dockets.parquet"
+from pipeline.measures import (
+    calculate_volume,
+    calculate_median_time_to_close,
+    calculate_p90_time_to_close,
+    calculate_open_backlog,
+    calculate_on_time_closure_share,
 )
 
-# 2. Check required files
-if not SQL_FILE.exists():
-    raise FileNotFoundError(f"SQL file not found: {SQL_FILE}")
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
-if not PARQUET_FILE.exists():
-    raise FileNotFoundError(f"Parquet file not found: {PARQUET_FILE}")
+DATA_FILE = PROJECT_ROOT / "cleaned_dockets_privacy_safe.csv"
 
-# 3. Set project root as working directory
-os.chdir(PROJECT_ROOT)
+if not DATA_FILE.exists():
+    raise FileNotFoundError(f"Dataset not found: {DATA_FILE}")
 
-# 4. Read SQL queries
-sql_content = SQL_FILE.read_text(encoding="utf-8")
-queries = [
-    query.strip()
-    for query in sql_content.split(";")
-    if query.strip()
-]
+df = pd.read_csv(DATA_FILE)
 
-# 5. Connect to DuckDB
-con = duckdb.connect(database=":memory:")
+volume = calculate_volume(df)
+median_hours = calculate_median_time_to_close(df)
+p90_hours = calculate_p90_time_to_close(df)
+backlog = calculate_open_backlog(df)
 
-try:
-    print("CivicPulse - DuckDB Metrics")
-    print("=" * 45)
+print("\nCIVICPULSE - CENTRAL METRICS REPORT")
+print("=" * 45)
 
-    for index, query in enumerate(queries, start=1):
-        print(f"\nQUERY {index}")
-        print("-" * 45)
+print(f"Eligible docket volume: {volume:,}")
+print(f"Median time to close: {median_hours}")
+print(f"P90 time to close: {p90_hours}")
+print(f"Open backlog: {backlog:,}")
 
-        result = con.execute(query)
-        print(result.fetchdf().to_string(index=False))
+# The current dataset does not contain an approved area classification.
+if "area_type" in df.columns:
+    targets_file = (
+        PROJECT_ROOT.parent
+        / "VUVL_dockets_Nov25_Oct26"
+        / "VUVL_dockets_targets.csv"
+    )
 
-    print("\nAll SQL queries executed successfully!")
+    if targets_file.exists():
+        targets = pd.read_csv(targets_file)
 
-finally:
-    con.close()
+        on_time_share = calculate_on_time_closure_share(
+            df,
+            targets
+        )
+
+        print(f"On-time closure share: {on_time_share}")
+    else:
+        print("On-time closure share: UNAVAILABLE - targets file not found")
+else:
+    print(
+        "On-time closure share: UNAVAILABLE - "
+        "approved urban/rural classification is missing"
+    )
+
+print("=" * 45)
+print("Metrics calculated using pipeline.measures")
