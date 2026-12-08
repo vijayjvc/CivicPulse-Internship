@@ -73,3 +73,54 @@ def test_invalid_closure_dates_are_detected():
     )
 
     assert invalid.height == 1
+
+
+def test_closed_complaint_requires_closure_date():
+    df = pl.DataFrame(
+        {
+            "status": ["CLOSED"],
+            "logged_at": [datetime(2026, 1, 1, 10, 0)],
+            "closed_at": [None],
+        }
+    )
+
+    invalid = df.filter(
+        (pl.col("status") == "CLOSED")
+        & pl.col("closed_at").is_null()
+    )
+
+    assert invalid.height == 1
+
+
+def test_open_complaint_can_have_missing_closure_date():
+    df = pl.DataFrame(
+        {
+            "status": ["OPEN"],
+            "logged_at": [datetime(2026, 1, 1, 10, 0)],
+            "closed_at": [None],
+        }
+    )
+
+    invalid = df.filter(
+        (pl.col("status") == "CLOSED")
+        & pl.col("closed_at").is_null()
+    )
+
+    assert invalid.height == 0
+
+
+def test_in_progress_complaint_can_have_missing_closure_date():
+    df = pl.DataFrame(
+        {
+            "status": ["IN PROGRESS"],
+            "logged_at": [datetime(2026, 1, 1, 10, 0)],
+            "closed_at": [None],
+        }
+    )
+
+    invalid = df.filter(
+        (pl.col("status") == "CLOSED")
+        & pl.col("closed_at").is_null()
+    )
+
+    assert invalid.height == 0
