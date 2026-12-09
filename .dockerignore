@@ -1,8 +1,28 @@
-
+# Python environment and Git
 .venv/
 .git/
+
+# Python cache and tests
 __pycache__/
 .pytest_cache/
 *.pyc
+*.pyo
+
+# Secrets and local configuration
 .env
+.env.*
+
+# Jupyter
 .ipynb_checkpoints/
+
+# Private/local datasets and databases
+*.csv
+*.parquet
+*.duckdb
+*.db
+*.sqlite
+*.sqlite3
+data/raw/
+data/clean/
+data/quarantine/
+data/private/
