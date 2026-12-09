@@ -1,4 +1,5 @@
 ﻿
+import argparse
 import uuid
 import time
 from pathlib import Path
@@ -36,7 +37,7 @@ PRIVATE_COLUMNS = ["CONSUMER_NAME", "CONTACT"]
 
 
 # --------------------------------------------------
-# 2. HELPER FUNCTION
+# 2. HELPER FUNCTIONS
 # --------------------------------------------------
 
 def quote_columns(columns):
@@ -47,25 +48,39 @@ def quote_columns(columns):
     )
 
 
+def validate_row_reconciliation(
+    rows_read,
+    rows_loaded,
+    rows_set_aside
+):
+    """Ensure every input row is either loaded or set aside."""
+
+    if rows_read != rows_loaded + rows_set_aside:
+        raise ValueError(
+            f"Row count reconciliation failed: "
+            f"{rows_read} != {rows_loaded} + {rows_set_aside}"
+        )
+
+
 # --------------------------------------------------
 # 3. MAIN LOADING FUNCTION
 # --------------------------------------------------
 
-def main():
+def main(source_file: Path = SOURCE_FILE):
 
     start_time = time.perf_counter()
 
     DB_FILE.parent.mkdir(parents=True, exist_ok=True)
 
-    if not SOURCE_FILE.exists():
+    if not source_file.exists():
         raise FileNotFoundError(
-            f"Source file not found: {SOURCE_FILE}"
+            f"Source file not found: {source_file}"
         )
 
     print("\nReading monthly source file...")
 
     df = pd.read_csv(
-        SOURCE_FILE,
+        source_file,
         dtype={"DOCKET_NO": "string"}
     )
 
@@ -88,7 +103,7 @@ def main():
 
     df = df.copy()
 
-    df["source_file"] = SOURCE_FILE.name
+    df["source_file"] = source_file.name
     df["source_row_number"] = df.index + 2
 
     # --------------------------------------------------
@@ -115,21 +130,18 @@ def main():
     logged_text = logged_original.astype("string").str.strip()
     closed_text = closed_original.astype("string").str.strip()
 
-    # Logged date is mandatory.
     logged_invalid = (
         logged_original.isna()
         | logged_text.eq("").fillna(True)
         | logged_parsed.isna()
     )
 
-    # Blank closing dates are allowed.
     closed_invalid = (
         closed_original.notna()
         & closed_text.ne("").fillna(False)
         & closed_parsed.isna()
     )
 
-    # Closing date cannot be earlier than logged date.
     invalid_close_order = (
         logged_parsed.notna()
         & closed_parsed.notna()
@@ -147,7 +159,6 @@ def main():
         | docket_text.eq("").fillna(True)
     )
 
-    # Detect duplicates using trimmed docket numbers.
     duplicate_mask = docket_text.duplicated(
         keep="first"
     )
@@ -195,14 +206,12 @@ def main():
         df["set_aside_reason"].isna()
     ].copy()
 
-    # Convert dates to parsed datetime values.
     loaded_df["LOGGED_AT"] = logged_parsed.loc[loaded_df.index]
     loaded_df["CLOSED_AT"] = closed_parsed.loc[loaded_df.index]
 
     aside_df["LOGGED_AT"] = logged_parsed.loc[aside_df.index]
     aside_df["CLOSED_AT"] = closed_parsed.loc[aside_df.index]
 
-    # Rejection reason belongs only in the rejected table.
     loaded_df = loaded_df.drop(
         columns=["set_aside_reason"]
     )
@@ -238,10 +247,11 @@ def main():
     # 10. ROW COUNT RECONCILIATION
     # --------------------------------------------------
 
-    if rows_read != rows_loaded + rows_set_aside:
-        raise ValueError(
-            "Row count reconciliation failed!"
-        )
+    validate_row_reconciliation(
+        rows_read,
+        rows_loaded,
+        rows_set_aside
+    )
 
     print("\nVALIDATION COMPLETED")
     print("Rows read:", rows_read)
@@ -358,7 +368,7 @@ def main():
             DELETE FROM monthly_dockets
             WHERE source_file = ?
             """,
-            [SOURCE_FILE.name]
+            [source_file.name]
         )
 
         con.execute(
@@ -366,7 +376,7 @@ def main():
             DELETE FROM set_aside_rows
             WHERE source_file = ?
             """,
-            [SOURCE_FILE.name]
+            [source_file.name]
         )
 
         # --------------------------------------------------
@@ -419,7 +429,7 @@ def main():
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """, [
             run_id,
-            SOURCE_FILE.name,
+            source_file.name,
             loaded_at.replace(tzinfo=None),
             rows_read,
             rows_loaded,
@@ -437,7 +447,7 @@ def main():
         print("\nMONTHLY LOAD COMPLETED")
         print("=" * 45)
 
-        print("Source file:", SOURCE_FILE.name)
+        print("Source file:", source_file.name)
         print("Rows read:", rows_read)
         print("Rows loaded:", rows_loaded)
         print("Rows set aside:", rows_set_aside)
@@ -469,7 +479,7 @@ def main():
                     WHERE source_file = ?
                     GROUP BY set_aside_reason
                     ORDER BY set_aside_reason
-                """, [SOURCE_FILE.name]).df().to_string(index=False)
+                """, [source_file.name]).df().to_string(index=False)
             )
 
         else:
@@ -508,4 +518,16 @@ def main():
 # --------------------------------------------------
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(
+        description="Load a monthly VUVL CSV file into DuckDB."
+    )
+
+    parser.add_argument(
+        "--source",
+        type=Path,
+        default=SOURCE_FILE,
+        help="Path to the monthly VUVL CSV file."
+    )
+
+    args = parser.parse_args()
+    main(args.source)

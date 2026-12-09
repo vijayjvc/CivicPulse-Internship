@@ -5,6 +5,8 @@ import polars as pl
 import pandera.polars as pa
 import pytest
 
+from pipeline.load_monthly import validate_row_reconciliation
+
 
 def create_schema():
     return pa.DataFrameSchema(
@@ -124,3 +126,23 @@ def test_in_progress_complaint_can_have_missing_closure_date():
     )
 
     assert invalid.height == 0
+
+
+def test_row_reconciliation_passes():
+    validate_row_reconciliation(
+        rows_read=2356,
+        rows_loaded=2238,
+        rows_set_aside=118,
+    )
+
+
+def test_row_reconciliation_fails_when_rows_are_missing():
+    with pytest.raises(
+        ValueError,
+        match="Row count reconciliation failed",
+    ):
+        validate_row_reconciliation(
+            rows_read=2356,
+            rows_loaded=2238,
+            rows_set_aside=117,
+        )
