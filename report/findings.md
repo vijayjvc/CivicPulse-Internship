@@ -5,15 +5,25 @@
 **Analytical source:** `data/clean/validated_dockets.parquet`  
 **Prepared for:** Prakash Deshmukh, Chief Engineer, Consumer Services, Vidarbha Urja Vitaran Limited (VUVL)
 
+---
+
 ## 1. Answer to the client's question
 
-The available docket data does **not currently establish whether rural consumers wait longer than the applicable restoration standard, or which rural locations are affected**, because the supplied dataset does not contain a verified rural/urban classification and the applicable category- and area-specific restoration thresholds have not been provided. The data does, however, identify complaint-backlog and restoration-duration priorities by subdivision: Dharampeth has the largest eligible outstanding backlog (226), Umred has the highest subdivision median restoration duration (24.515 hours), and Saoner has the highest 90th-percentile duration (166.801 hours). These are operational signals for investigation, not evidence of rural-versus-urban SLA non-compliance.
+The available docket data does **not currently establish whether rural consumers wait longer than the applicable restoration standard, or which rural locations are affected**, because a verified rural/urban classification for all subdivisions is not available.
+
+The Business Requirements Document (BRD) specifies category- and area-specific restoration thresholds. For NO SUPPLY complaints, the standard is 4 hours for urban consumers and 24 hours for rural consumers. Other category thresholds are specified in the supplied targets file. However, without an approved subdivision-level rural/urban mapping, these thresholds cannot be reliably applied to the docket records to calculate rural SLA compliance.
+
+The data does identify operational priorities: Dharampeth has the largest eligible outstanding backlog (226), Umred has the highest subdivision median closure duration (24.515 hours), and Saoner has the highest 90th-percentile duration (166.801 hours). These are investigation priorities, not evidence of rural-versus-urban SLA non-compliance.
 
 ## 2. Executive summary
 
-The validated dataset contains **35,147** records. Applying the existing eligibility flag retains **30,428** records (86.57%) for analysis and excludes **4,719** records. Among eligible records, **27,864** are CLOSED, **1,574** are OPEN and **990** are IN PROGRESS. The outstanding backlog is therefore **2,564** records (OPEN plus IN PROGRESS), the closure rate is **91.57%**, and the outstanding rate is **8.43%**.
+The validated dataset contains **35,147** records. Applying the existing eligibility flag retains **30,428** records (86.57%) for analysis and excludes **4,719** records.
 
-The largest complaint category is **NO SUPPLY**, with **22,027** records (72.39% of eligible complaints) and **1,825** outstanding records (71.18% of the eligible backlog). **July 2026** is the peak month in the supplied series, with **4,928** eligible complaints and **371** outstanding complaints; its monthly median restoration duration is **16.830 hours**.
+Among eligible records, **27,864** are CLOSED, **1,574** are OPEN and **990** are IN PROGRESS. The outstanding backlog is therefore **2,564** records (OPEN plus IN PROGRESS), the closure rate is **91.57%**, and the outstanding rate is **8.43%**.
+
+The largest complaint category is **NO SUPPLY**, with **22,027** records (72.39% of eligible complaints) and **1,825** outstanding records (71.18% of the eligible backlog).
+
+**July 2026** is the peak month in the supplied series, with **4,928** eligible complaints and **371** outstanding complaints. Its monthly median restoration duration is **16.830 hours**.
 
 Backlog volume and restoration duration identify different operational priorities. Dharampeth has the highest outstanding count (**226**), while Umred has the highest subdivision median (**24.515 hours**) and Saoner has the highest P90 (**166.801 hours**). These statistics describe eligible closed complaints with valid `restore_hours`; they do not by themselves establish regulatory breaches.
 
@@ -22,8 +32,8 @@ Backlog volume and restoration duration identify different operational prioritie
 - The analysis uses the validated Parquet dataset at `data/clean/validated_dockets.parquet`.
 - Eligibility is determined by the existing `eligible` field. The report does not independently redefine eligibility.
 - Outstanding complaints are defined as eligible records with status `OPEN` or `IN PROGRESS`.
-- Closure rate is eligible `CLOSED` records divided by all eligible records.
-- Restoration-duration summaries use eligible `CLOSED` records with non-null, non-negative `restore_hours`.
+- Closure rate is eligible CLOSED records divided by all eligible records.
+- Restoration-duration summaries use eligible CLOSED records with non-null, non-negative `restore_hours`.
 - Monthly and category totals are based on eligible records.
 - The supplied monthly, category and subdivision aggregations each reconcile to **30,428** eligible records and **2,564** outstanding records.
 - Reproducible DuckDB SQL is provided in `sql/week4_findings_queries.sql`. Run it from the project root against the validated Parquet file to reproduce the principal tables and checks.
@@ -96,15 +106,20 @@ The six categories returned by the supplied aggregation sum to the full eligible
 | KAMPTEE | 1,500 | 1,367 | 133 | 13.450 | 115.672 |
 | UNALLOCATED | 1,235 | 1,130 | 105 | 9.860 | 58.440 |
 
-The five highest-backlog subdivisions—Dharampeth, Nandanvan, Umred, Sitabuldi and Butibori—account for **1,017** outstanding complaints (39.66% of the total eligible backlog). Umred, Katol and Hingna have the highest subdivision median restoration durations. Saoner has the highest P90, indicating a long upper tail among closed complaints.
+The five highest-backlog subdivisions—Dharampeth, Nandanvan, Umred, Sitabuldi and Butibori—account for **1,017** outstanding complaints (39.66% of the total eligible backlog).
+
+Umred, Katol and Hingna have the highest subdivision median restoration durations. Saoner has the highest P90, indicating a long upper tail among closed complaints.
+
+These figures are based on subdivision-level aggregates and should not be interpreted as rural-versus-urban comparisons.
 
 ## 8. Data quality, limitations and interpretation
 
 - **Feeder completeness:** 23,975 of 35,147 validated records have blank feeder values (68.21%). This limits dependable feeder-level attribution.
 - **Unallocated geography:** 1,235 eligible records are labelled `UNALLOCATED`; improve subdivision assignment before using location-based results for resource allocation.
-- **Rural/urban classification:** No verified rural/urban field or mapping was available in the supplied analysis. The rural-versus-urban question therefore remains unanswered.
-- **Applicable standard:** No approved restoration threshold table was supplied for this analysis. Do not describe any duration as an SLA breach or regulatory non-compliance until the applicable standard, category mapping and area classification are confirmed.
-- **Restoration-time definition:** The dashboard/report uses `restore_hours` as the available restoration-duration measure. The client/BRD must confirm that the source timestamps and derived duration represent actual restoration time.
+- **Rural/urban classification:** A verified subdivision-level rural/urban mapping is not available, and three mixed subdivisions remain unresolved. Rural-versus-urban SLA comparisons cannot yet be calculated.
+- **Applicable restoration standards:** The BRD specifies category- and area-specific thresholds. NO SUPPLY has a standard of 4 hours urban and 24 hours rural; other category thresholds are specified in the supplied targets file. Confirm the targets-file mapping and obtain approved subdivision classifications before publishing compliance percentages or identifying SLA breaches.
+- **Restoration-time definition:** The dashboard and report use `restore_hours` as the available restoration-duration measure. The client/BRD must confirm that the source timestamps and derived duration represent actual restoration time. Until confirmed, these should be treated as provisional closure-duration measures.
+- **Planned shutdowns:** The planned-shutdown register was not available in the supplied analysis. Planned-shutdown dockets have not been separately identified or excluded.
 - **Storm-day reporting change:** A client update says complaints during declared storm days must be reported separately and not counted against the standard from January. The effective year, declaration authority, event dates, affected geography, and precise treatment of the standard must be confirmed. Existing records have not been reclassified as storm-day complaints in this analysis.
 
 ## 9. Recommendations
@@ -126,4 +141,4 @@ The five highest-backlog subdivisions—Dharampeth, Nandanvan, Umred, Sitabuldi 
 | Reconciliation checks | SQL section 8 |
 | Dashboard KPI display | `app.py` reading `data/clean/validated_dockets.parquet`; centralized calculations in `pipeline/measures.py` |
 
-**Reporting note:** The companion PDF contains six charts. This Markdown report is the editable, source-traceable findings artifact. The portal's Resources area showed “Resources are locked / Programme resources are coming soon” when checked; this draft therefore follows the visible Week 4 instructions and should be aligned to the official client template if it becomes available.
+**Reporting note:** This report presents operational findings from the supplied validated dataset. Restoration-duration values are provisional until the client confirms the restoration timestamp definition. Rural-versus-urban SLA conclusions require approved subdivision classifications and application of the supplied category-specific targets.
