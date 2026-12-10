@@ -1,6 +1,8 @@
 
+
 import streamlit as st
 import pandas as pd
+import duckdb
 
 from pipeline.measures import (
     calculate_volume,
@@ -183,6 +185,76 @@ st.caption(
     "Backlog aging bands are descriptive operational categories, "
     "not approved regulatory SLA thresholds."
 )
+
+
+# Daily reporting grouped by complaint nature and subdivision.
+st.subheader("Daily reporting by category and subdivision")
+
+dimension_sql = open(
+    "sql/daily_backlog_metrics_by_dimension.sql",
+    encoding="utf-8"
+).read()
+
+dimension_con = duckdb.connect(":memory:")
+
+try:
+    dimension_con.execute(dimension_sql)
+
+    dimension_df = dimension_con.execute("""
+        SELECT
+            report_date,
+            nature,
+            subdivision,
+            complaints_logged,
+            complaints_closed,
+            pending_end_of_day,
+            pending_under_24_hours,
+            pending_24_to_72_hours,
+            pending_over_72_hours
+        FROM daily_backlog_metrics_by_dimension
+        ORDER BY report_date, nature, subdivision
+    """).fetchdf()
+
+finally:
+    dimension_con.close()
+
+dimension_df["report_date"] = pd.to_datetime(
+    dimension_df["report_date"]
+)
+
+# Apply the same dashboard filters.
+dimension_df["month"] = (
+    dimension_df["report_date"].dt.strftime("%Y-%m")
+)
+
+dimension_filtered = dimension_df[
+    dimension_df["month"].isin(selected_months)
+    & dimension_df["nature"].isin(selected_cats)
+    & dimension_df["subdivision"].isin(selected_subs)
+].copy()
+
+st.caption(
+    "Daily operational measures grouped by complaint nature "
+    "and subdivision. All figures use eligible dockets."
+)
+
+st.dataframe(
+    dimension_filtered.drop(columns=["month"]),
+    width="stretch",
+    height=450
+)
+
+st.download_button(
+    label="Download daily category and subdivision report",
+    data=dimension_filtered.drop(columns=["month"]).to_csv(index=False),
+    file_name="daily_category_subdivision_report.csv",
+    mime="text/csv"
+)
+
+st.caption(
+    f"Displayed {len(dimension_filtered):,} daily dimension records."
+)
+
 
 st.subheader("Reporting-period reconciliation")
 
