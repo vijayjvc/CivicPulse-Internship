@@ -17,10 +17,10 @@ st.set_page_config(
 st.title("CivicPulse – VUVL Service Analytics")
 st.caption("Internship prototype | Based on supplied Nov 2025–Oct 2026 docket exports")
 
-df = pd.read_csv(
-    "cleaned_dockets_privacy_safe.csv",
-    parse_dates=["logged_at", "closed_at"]
+df = pd.read_parquet(
+    "data/clean/validated_dockets.parquet"
 )
+
 
 # Keep the existing eligibility filter.
 df = df[df["eligible"] == True].copy()
