@@ -110,22 +110,54 @@ def main(source_file: Path = SOURCE_FILE):
     # 5. VALIDATE DATE COLUMNS
     # --------------------------------------------------
 
+    
+
+    # --------------------------------------------------
+    # 5. VALIDATE DATE COLUMNS
+    # --------------------------------------------------
+
     logged_original = df["LOGGED_AT"].copy()
     closed_original = df["CLOSED_AT"].copy()
 
-    logged_parsed = pd.to_datetime(
-        logged_original,
-        format="mixed",
-        errors="coerce",
-        dayfirst=True
-    )
+    def parse_dates(values):
+        values = values.astype("string").str.strip()
 
-    closed_parsed = pd.to_datetime(
-        closed_original,
-        format="mixed",
-        errors="coerce",
-        dayfirst=True
-    )
+        parsed = pd.Series(
+            pd.NaT,
+            index=values.index,
+            dtype="datetime64[ns]"
+        )
+
+        non_empty = values.notna() & values.ne("")
+
+        # ISO format: YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS
+        iso = non_empty & values.str.match(
+            r"^\d{4}-\d{2}-\d{2}",
+            na=False
+        )
+
+        # Remaining formats use day-first interpretation
+        day_first = non_empty & ~iso
+
+        if iso.any():
+            parsed.loc[iso] = pd.to_datetime(
+                values.loc[iso],
+                format="ISO8601",
+                errors="coerce"
+            )
+
+        if day_first.any():
+            parsed.loc[day_first] = pd.to_datetime(
+                values.loc[day_first],
+                format="mixed",
+                dayfirst=True,
+                errors="coerce"
+            )
+
+        return parsed
+
+    logged_parsed = parse_dates(logged_original)
+    closed_parsed = parse_dates(closed_original)
 
     logged_text = logged_original.astype("string").str.strip()
     closed_text = closed_original.astype("string").str.strip()
@@ -147,6 +179,7 @@ def main(source_file: Path = SOURCE_FILE):
         & closed_parsed.notna()
         & (closed_parsed < logged_parsed)
     )
+
 
     # --------------------------------------------------
     # 6. VALIDATE DOCKET NUMBERS
