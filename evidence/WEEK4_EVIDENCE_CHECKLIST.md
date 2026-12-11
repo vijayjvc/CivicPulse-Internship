@@ -24,7 +24,7 @@
 
 \- \[ ] Screenshot showing 36,518 raw rows reconciled.
 
-\- \[ ] Screenshot showing 34,863 loaded and 1,655 set aside.
+\- \[ ] creenshot showing 36,518 raw rows, 35,147 loaded and 1,371 set aside.
 
 \- \[ ] Screenshot showing November repeat-load test passed.
 
