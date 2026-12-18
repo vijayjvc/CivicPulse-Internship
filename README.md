@@ -1,33 +1,48 @@
 # CivicPulse – VUVL Service Analytics
 
-## Project Overview
+## 1. Project Overview
 
-CivicPulse is an internship project that analyses VUVL electricity service complaint/docket records. It provides a data preparation and validation pipeline, monthly data ingestion, centralized service metrics, and an interactive Streamlit dashboard.
+CivicPulse – VUVL Service Analytics is an internship project developed for a simulated Vidarbha Urja Vitaran Limited (VUVL) use case.
 
-The project uses the supplied VUVL monthly docket exports covering November 2025 to October 2026.
+The project analyses electricity service complaint/docket records covering November 2025 to October 2026. It provides a reproducible data preparation and validation pipeline, monthly data ingestion into DuckDB, operational metrics, SQL-based analysis, and an interactive Streamlit dashboard.
 
-## Project Features
+The solution focuses on complaint volumes, closure status, restoration-duration observations, subdivision performance, and outstanding complaint backlog.
 
-- Monthly CSV ingestion into a DuckDB warehouse.
-- Data preparation and quality validation.
-- Reconciliation of input, loaded, and set-aside records.
-- Centralized service metric calculations.
-- Interactive dashboard with month, complaint category, and subdivision filters.
-- Automated tests using pytest.
+This is an analytical internship prototype, not a production-certified regulatory reporting system.
+
+## 2. Project Features
+
+- Monthly VUVL complaint-data ingestion into a DuckDB warehouse.
+- Data preparation and validation using Python, Pandas, Polars and Pandera.
+- Validated analytical dataset stored in Parquet format.
+- Separation of invalid records into quarantine outputs.
+- Monthly source-file and warehouse reconciliation.
+- Centralized operational metric calculations.
+- SQL-based monthly, category, subdivision and daily backlog analysis.
+- Interactive Streamlit dashboard with month, complaint-category and subdivision filters.
+- Daily complaints logged and closed trends.
+- End-of-day backlog and backlog-ageing analysis.
+- Daily reporting by complaint nature and subdivision.
+- Downloadable daily category and subdivision report.
+- Automated regression tests using pytest.
 - GitHub Actions continuous integration.
 
-## Technology Stack
+## 3. Technology Stack
 
-- Python 3.11+
-- Pandas
-- Polars
-- DuckDB
-- Pandera
-- Streamlit
-- Pytest
-- Git and GitHub Actions
+| Technology | Purpose |
+|---|---|
+| Python 3.11+ | Application and pipeline development |
+| Pandas | Data preparation and dashboard processing |
+| Polars | Data processing |
+| DuckDB | Analytical warehouse and SQL execution |
+| Parquet | Validated analytical storage |
+| Pandera | Data validation |
+| Streamlit | Interactive dashboard |
+| Pytest | Automated testing |
+| Git and GitHub | Source-code management |
+| GitHub Actions | Continuous integration |
 
-## Project Structure
+## 4. Project Structure
 
 ```text
 CivicPulse_Internship_Submission/
@@ -36,10 +51,12 @@ CivicPulse_Internship_Submission/
 │   └── workflows/
 │       └── ci.yml
 │
-├── data/
-│   ├── clean/
-│   ├── quarantine/
-│   └── warehouse.duckdb
+├── documentation/
+│   ├── CivicPulse VUVL Technical Design Document_Reviewed.docx
+│   ├── CivicPulse VUVL Decision Log_Reviewed.docx
+│   └── CivicPulse VUVL Release Notes_Reviewed.docx
+│
+├── evidence/
 │
 ├── pipeline/
 │   ├── load_monthly.py
@@ -49,12 +66,14 @@ CivicPulse_Internship_Submission/
 │   ├── run_metrics.py
 │   └── validate_data.py
 │
+├── report/
+├── reports/
+│
 ├── sql/
-│   └── complaint_metrics.sql
+│   ├── daily_backlog_metrics_by_dimension.sql
+│   └── week4_findings_queries.sql
 │
 ├── tests/
-│   ├── test_measures.py
-│   └── test_quality.py
 │
 ├── app.py
 ├── Makefile
@@ -62,18 +81,18 @@ CivicPulse_Internship_Submission/
 └── README.md
 ```
 
-Local datasets, generated outputs, and other supporting files may not be committed to GitHub because of privacy and repository-exclusion rules.
+Local datasets, generated outputs, and database files are excluded from the public repository where applicable. The exact contents of local data folders depend on the execution environment.
 
-## Setup and Installation
+## 5. Setup and Installation
 
-### 1. Clone the repository
+### 5.1 Clone the repository
 
 ```bash
 git clone https://github.com/vijayjvc/CivicPulse-Internship.git
 cd CivicPulse-Internship
 ```
 
-### 2. Create a virtual environment
+### 5.2 Create a virtual environment
 
 Windows PowerShell:
 
@@ -82,141 +101,248 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 ```
 
-### 3. Install dependencies
+### 5.3 Install dependencies
 
 ```powershell
 python -m pip install -r requirements.txt
 ```
 
-### 4. Verify dependencies
+### 5.4 Verify dependencies
 
 ```powershell
 python -m pip check
 ```
 
-## Monthly Data Ingestion
+## 6. Monthly Data Ingestion
 
-The ingestion pipeline loads monthly VUVL CSV files into the DuckDB warehouse.
+The monthly ingestion pipeline loads supplied VUVL CSV files into a DuckDB warehouse.
 
-### Load the default configured source file
+The loader records ingestion information, including source-file details and the number of rows read, accepted and set aside.
+
+Run the configured default source:
+
+```powershell
+python pipeline/load_monthly.py
+```
+
+Alternatively, use the Makefile target:
 
 ```powershell
 make ingest
 ```
 
-### Load a different monthly CSV file
+To load another monthly CSV:
 
 ```powershell
 make ingest SOURCE_FILE="C:/path/to/VUVL_dockets_2025_12.csv"
 ```
 
-The ingestion process records the number of rows read, loaded, and set aside. It also checks row-count reconciliation:
+The ingestion process checks row-count reconciliation:
 
 `Rows read = Rows loaded + Rows set aside`
 
-Duplicate docket records and records with invalid close-date conditions are set aside according to the implemented validation logic.
+Duplicate docket records and records failing the implemented validation conditions are set aside according to the loader's rules.
 
-The monthly run log stores the ingestion results.
+The monthly run log records the ingestion results.
 
-## Data Preparation and Validation
+## 7. Data Preparation and Validation
 
-Run the preparation and validation targets:
-
-```powershell
-make validate
-```
-
-This executes:
-
-1. `pipeline/prepare_data.py`
-2. `pipeline/validate_data.py`
-
-## Centralized Service Metrics
-
-Reusable metric calculations are maintained in `pipeline/measures.py`.
-
-The current metrics include:
-
-- **Volume:** Eligible docket count.
-- **Median time to close:** Median closure duration in hours.
-- **P90 time to close:** 90th percentile closure duration in hours.
-- **Open backlog:** Count of open and in-progress records.
-- **On-time closure share:** Implemented with the required area classification input; not currently reported by the dashboard because approved urban/rural classification data is unavailable.
-
-## Run the Streamlit Dashboard
-
-The dashboard reads the local `cleaned_dockets_privacy_safe.csv` file from the project root.
-
-This privacy-safe dataset must be available locally before starting the dashboard. It is not automatically downloaded by the dashboard.
+The preparation and validation workflow creates the validated analytical dataset.
 
 Run:
 
 ```powershell
-make dashboard
+python pipeline/prepare_data.py
+python pipeline/validate_data.py
 ```
 
 Alternatively:
 
 ```powershell
+make validate
+```
+
+The implemented business validation rules include:
+
+1. CLOSED complaints must have a CLOSED_AT timestamp.
+2. CLOSED_AT must not precede LOGGED_AT.
+3. OPEN and IN PROGRESS complaints may have a missing CLOSED_AT timestamp.
+
+Invalid records are separated into quarantine outputs rather than silently included in the validated analytical dataset.
+
+The dashboard uses:
+
+`data/clean/validated_dockets.parquet`
+
+The validated dataset must be generated locally before launching the dashboard.
+
+## 8. Centralized Service Metrics
+
+Reusable metric calculations are maintained in:
+
+`pipeline/measures.py`
+
+The current measures include:
+
+- **Volume:** Eligible docket count.
+- **Median time to close:** Median elapsed duration in hours.
+- **P90 time to close:** 90th percentile elapsed duration in hours.
+- **Open backlog:** Eligible OPEN and IN PROGRESS complaints.
+- **Closure rate:** Eligible CLOSED complaints divided by eligible complaints.
+- **Outstanding rate:** Eligible OPEN and IN PROGRESS complaints divided by eligible complaints.
+
+Restoration-duration calculations use logged and closed timestamps. Until the business confirms that CLOSED_AT represents actual restoration time, these values should be interpreted as provisional time-to-close measures.
+
+## 9. Verified Analytical Snapshot
+
+The verified Week 4 analytical snapshot is:
+
+| Measure | Value |
+|---|---:|
+| Validated records | 35,147 |
+| Eligible records | 30,428 |
+| Excluded from eligible analysis | 4,719 |
+| Eligible CLOSED | 27,864 |
+| Eligible OPEN | 1,574 |
+| Eligible IN PROGRESS | 990 |
+| Eligible outstanding | 2,564 |
+| Closure rate | 91.57% |
+| Outstanding rate | 8.43% |
+| Median restoration duration | 10.28 hours |
+
+These are descriptive analytical results for the available dataset. They do not establish regulatory compliance or confirmed SLA breaches.
+
+The separate 12-month warehouse ingestion reconciliation read 36,518 source rows, accepted 35,147 records and set aside 1,371 records. These figures describe a different processing stage from the preparation and validation snapshot above and must not be combined.
+
+## 10. Run the Streamlit Dashboard
+
+The dashboard reads the validated Parquet dataset:
+
+`data/clean/validated_dockets.parquet`
+
+It also executes the daily dimension SQL file:
+
+`sql/daily_backlog_metrics_by_dimension.sql`
+
+Ensure that the required local data files have been generated before starting the dashboard.
+
+Run:
+
+```powershell
 python -m streamlit run app.py
 ```
 
-The dashboard provides filters for:
-
-- Month
-- Complaint category
-- Subdivision
-
-It displays eligible dockets, closed cases, open/in-progress backlog, median time to close, P90 time to close, and complaint summaries.
-
-## Automated Testing
-
-Run the automated test suite:
+Alternatively:
 
 ```powershell
-make test
+make dashboard
 ```
 
-Or:
+The dashboard provides the following capabilities:
+
+### KPI summary
+
+- Eligible dockets.
+- Closed complaints.
+- Open and in-progress complaints.
+- Median time to close.
+- P90 time to close.
+
+### Operational breakdowns
+
+- Monthly complaint volume.
+- Subdivision complaint volume.
+- Complaint-category summaries.
+
+### Daily operational reporting
+
+- Complaints logged by day.
+- Complaints closed by day.
+- End-of-day outstanding backlog.
+- Backlog ageing bands:
+  - Under 24 hours.
+  - 24 to 72 hours.
+  - Over 72 hours.
+
+### Daily category and subdivision reporting
+
+The dashboard displays daily measures grouped by complaint nature and subdivision, including logged, closed and outstanding counts and backlog-ageing categories.
+
+A CSV download is available for the filtered daily category and subdivision report.
+
+The dashboard uses the eligible population and applies the selected month, complaint-category and subdivision filters to its displayed results.
+
+## 11. Automated Testing
+
+Run the regression test suite:
 
 ```powershell
 python -m pytest -v
 ```
 
-The tests cover centralized metric calculations, data-quality validation, and monthly ingestion row reconciliation.
+Alternatively:
 
-## Continuous Integration
+```powershell
+make test
+```
 
-GitHub Actions runs the automated pytest suite when changes are pushed to configured branches or pull requests are opened against configured target branches.
+The verified local regression test run reported 23 passing tests.
+
+Testing covers implemented data-quality rules, metric calculations and project functionality.
+
+## 12. Continuous Integration
+
+GitHub Actions runs the configured automated test workflow.
 
 Workflow configuration:
 
 `.github/workflows/ci.yml`
 
-The CI workflow currently uses Python 3.11.
+The verified CivicPulse CI workflow run #33 completed successfully for commit `45885a6`, which contains the format-aware monthly loader correction.
 
-## Data Quality and Business Limitations
+The workflow result confirms the configured CI test job passed. It does not represent production deployment or formal client acceptance.
 
-The following items require further confirmation or source data before production or client-grade acceptance:
+## 13. Data Quality and Business Limitations
 
-1. The BRD states that the 12 supplied source files contain 36,518 rows.
-2. Duplicate docket IDs require appropriate handling and review. The current monthly loader sets duplicate records aside rather than silently treating all repeated IDs as valid.
-3. Approved urban/rural subdivision classification is not available. Therefore, on-time closure share is not currently reported by the dashboard.
-4. The planned-shutdown list has not been provided.
-5. Many no-supply records have blank feeder codes. The client must confirm how these records should be assigned to feeder events.
-6. The BRD raises a question about whether `CLOSED_AT` accurately represents actual restoration time. Median and P90 time-to-close values are therefore provisional.
-7. The August 2026 export was identified as structurally different and requires IT confirmation before production ingestion.
-8. Consumer names and phone numbers are excluded from the privacy-safe analytical dataset and dashboard.
+The following limitations and dependencies remain relevant:
 
-## Privacy and Security
+1. The BRD identifies 36,518 rows across the 12 supplied monthly source files.
+2. The preparation/validation snapshot contains 35,147 validated records and 303 quarantined records.
+3. The separate warehouse ingestion set aside 1,371 records. These counts represent different processing stages.
+4. Rural/urban classification for subdivisions has not been confirmed. Therefore, rural-versus-urban service performance cannot currently be established.
+5. Restoration targets are available in the supplied targets file, but their applicability requires confirmation against approved area classification and consumer-category rules.
+6. Agricultural-consumer applicability to the rural standard requires business clarification.
+7. The planned-shutdown register has not been confirmed as available.
+8. Many no-supply complaints have blank feeder codes, limiting feeder-event attribution.
+9. The business definition for grouping multiple related feeder complaints into one event and determining event restoration remains open.
+10. CLOSED_AT is used as a provisional time-to-close endpoint until its equivalence to actual restoration time is confirmed.
+11. The August 2026 source-format variation requires appropriate source confirmation.
+12. These findings are descriptive and should not be interpreted as confirmed regulatory SLA breaches.
+
+## 14. Privacy and Security
 
 - Consumer names and phone numbers are not displayed in the dashboard.
-- Raw and sensitive datasets should not be committed to the public Git repository.
-- Local database files and generated data outputs should remain excluded according to `.gitignore`.
-- Only approved privacy-safe datasets should be used for dashboard demonstrations.
+- Raw or sensitive source data must not be committed to the public repository.
+- Local databases, generated Parquet files and source CSV files are excluded through repository ignore rules where applicable.
+- Environment files and credentials must not be committed.
+- Only approved privacy-safe information should be used in demonstrations and screenshots.
 
-## Project Status
+## 15. Repository
 
-CivicPulse is an internship analytics prototype and initial data-quality assessment. Its metrics and findings are subject to the business-rule clarifications and source-data confirmations listed above.
+GitHub repository:
 
-It is not a signed-off regulatory statement or a production-certified service-level reporting system.
+https://github.com/vijayjvc/CivicPulse-Internship
+
+Working development branch:
+
+`setup/project-bootstrap`
+
+The repository includes the project source code, pipeline scripts, SQL analysis, dashboard application, tests, evidence and project documentation.
+
+## 16. Project Status and Conclusion
+
+CivicPulse demonstrates an end-to-end electricity complaint analytics prototype, including monthly ingestion, data validation, analytical storage, SQL-based reporting, operational metrics, an interactive dashboard and automated testing.
+
+The Week 4 work includes analytical findings, daily backlog reporting, warehouse reconciliation and supporting project documentation.
+
+The project remains an internship prototype. Further business clarification, reference data and deployment work are required before it can be treated as a production-grade regulatory reporting solution.
