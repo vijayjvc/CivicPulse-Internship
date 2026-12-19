@@ -1,0 +1,111 @@
+CIVICPULSE – VUVL SERVICE ANALYTICS
+WEEK 4 – SQL VERIFICATION EVIDENCE
+
+Project: CivicPulse Internship
+Client: Vidarbha Urja Vitaran Limited (VUVL)
+Verification Tool: DuckDB 2.0.1
+Source Dataset: data/clean/validated_dockets.parquet
+SQL File: sql/week4_findings_queries.sql
+
+============================================================
+QUERY 1 – DATASET AND ELIGIBILITY BASELINE
+============================================================
+
+ validated_records  eligible_records  excluded_records
+             35147             30428              4719
+
+============================================================
+QUERY 2 – ELIGIBILITY EXCLUSIONS AND QUALITY FLAGS
+============================================================
+
+ test_records  out_of_scope_records  invalid_close_flags  feeder_blank_records
+           52                  4667                    0                 23975
+
+============================================================
+QUERY 3 – ELIGIBLE STATUS COUNTS AND RATES
+============================================================
+
+ eligible_total  closed_count  open_count  in_progress_count  outstanding_count  closure_rate_pct  outstanding_rate_pct
+          30428         27864        1574                990               2564             91.57                  8.43
+
+============================================================
+QUERY 4 – MONTHLY ELIGIBLE TOTALS AND RESTORATION
+============================================================
+
+  month  total  closed  outstanding  median_restore_hours
+2025-11   1878    1701          177                 9.370
+2025-12   1752    1594          158                 8.340
+2026-01   1910    1731          179                 8.310
+2026-02   1785    1606          179                 7.920
+2026-03   1891    1699          192                 9.150
+2026-04   1810    1650          160                 8.010
+2026-05   2178    1985          193                 7.580
+2026-06   3224    2974          250                 9.220
+2026-07   4928    4557          371                16.830
+2026-08   4097    3803          294                 9.550
+2026-09   3173    2918          255                12.005
+2026-10   1802    1646          156                 8.895
+
+============================================================
+QUERY 5 – COMPLAINT CATEGORY ANALYSIS
+============================================================
+
+      nature  total  outstanding  share_of_eligible_pct
+   NO SUPPLY  22027         1825                  72.39
+     VOLTAGE   3488          308                  11.46
+       METER   2307          199                   7.58
+ TRANSFORMER   1136          105                   3.73
+LINE SNAPPED    848           77                   2.79
+STREET LIGHT    622           50                   2.04
+
+============================================================
+QUERY 6 – SUBDIVISION BACKLOG AND RESTORATION
+============================================================
+
+   subdivision  total  closed  outstanding  valid_restore_count  median_restore_hours  p90_restore_hours
+    DHARAMPETH   2434    2208          226                 2208                 5.250             49.124
+     NANDANVAN   2150    1950          200                 1950                 5.465             42.165
+         UMRED   2433    2234          199                 2234                24.515            135.425
+     SITABULDI   2101    1903          198                 1903                 5.050             45.150
+      BUTIBORI   2886    2692          194                 2692                15.850             44.790
+         MAHAL   1945    1767          178                 1767                 4.930             39.630
+TRIMURTI NAGAR   2118    1943          175                 1943                 6.450             32.920
+         KATOL   2121    1954          167                 1954                21.070            125.561
+      MANEWADA   1600    1434          166                 1434                 5.180             47.755
+        HINGNA   2110    1946          164                 1946                20.170            129.405
+    GANDHIBAGH   2017    1855          162                 1855                 5.300             41.288
+         SADAR   1992    1833          159                 1833                 5.020             41.024
+        SAONER   1786    1648          138                 1648                18.120            166.801
+       KAMPTEE   1500    1367          133                 1367                13.450            115.672
+   UNALLOCATED   1235    1130          105                 1130                 9.860             58.440
+
+============================================================
+QUERY 7 – RESTORATION OBSERVATION COMPLETENESS
+============================================================
+
+ eligible_closed  eligible_closed_with_valid_restore  eligible_closed_missing_or_invalid_restore
+           27864                               27864                                           0
+
+============================================================
+QUERY 8 – RECONCILIATION CHECKS
+============================================================
+
+ monthly_total_difference  monthly_outstanding_difference  category_total_difference  category_outstanding_difference  subdivision_total_difference  subdivision_outstanding_difference
+                      0.0                             0.0                        0.0                              0.0                           0.0                                 0.0
+
+============================================================
+FINAL VERIFICATION SUMMARY
+============================================================
+
+Validated records: 35,147
+Eligible records: 30,428
+Excluded records: 4,719
+Outstanding complaints: 2,564
+Closure rate: 91.57%
+Outstanding rate: 8.43%
+
+All six reconciliation differences are zero.
+
+RESULT: ALL 8 SQL VERIFICATION QUERIES EXECUTED SUCCESSFULLY.
+
+Note: These results represent the validated dataset and the SQL queries executed for Week 4. They do not establish client-approved SLA compliance or storm-day exclusions.

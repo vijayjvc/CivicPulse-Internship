@@ -1,0 +1,11 @@
+
+-- CivicPulse metric ownership
+--
+-- The five business measures are centrally calculated in:
+-- pipeline/measures.py
+--
+-- Do not independently calculate volume, median time to close,
+-- P90 time to close, open backlog or on-time closure share here.
+--
+-- This file is intentionally retained as a reference for the
+-- central metric ownership decision.
