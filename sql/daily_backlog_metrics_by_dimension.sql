@@ -1,3 +1,6 @@
+-- CivicPulse: Daily backlog metrics by complaint category and subdivision
+-- Reporting period: November 2025 to October 2026
+-- Source: data/clean/validated_dockets.parquet
 
 CREATE OR REPLACE TABLE daily_backlog_metrics_by_dimension AS
 
@@ -15,9 +18,8 @@ WITH eligible_data AS (
 
 date_range AS (
     SELECT
-        MIN(CAST(logged_at AS DATE)) AS start_date,
-        MAX(CAST(logged_at AS DATE)) AS end_date
-    FROM eligible_data
+        DATE '2025-11-01' AS start_date,
+        DATE '2026-10-31' AS end_date
 ),
 
 calendar AS (
@@ -72,32 +74,28 @@ daily_pending AS (
         COUNT(e.DOCKET_NO) AS pending_end_of_day,
 
         COUNT(*) FILTER (
-            WHERE date_diff(
-                'hour',
-                e.logged_at,
-                c.report_date + INTERVAL 1 DAY
-            ) < 24
+            WHERE (
+                epoch(c.report_date + INTERVAL 1 DAY)
+                - epoch(e.logged_at)
+            ) / 3600.0 < 24
         ) AS pending_under_24_hours,
 
         COUNT(*) FILTER (
-            WHERE date_diff(
-                'hour',
-                e.logged_at,
-                c.report_date + INTERVAL 1 DAY
-            ) >= 24
-            AND date_diff(
-                'hour',
-                e.logged_at,
-                c.report_date + INTERVAL 1 DAY
-            ) < 72
+            WHERE (
+                epoch(c.report_date + INTERVAL 1 DAY)
+                - epoch(e.logged_at)
+            ) / 3600.0 >= 24
+            AND (
+                epoch(c.report_date + INTERVAL 1 DAY)
+                - epoch(e.logged_at)
+            ) / 3600.0 < 72
         ) AS pending_24_to_72_hours,
 
         COUNT(*) FILTER (
-            WHERE date_diff(
-                'hour',
-                e.logged_at,
-                c.report_date + INTERVAL 1 DAY
-            ) >= 72
+            WHERE (
+                epoch(c.report_date + INTERVAL 1 DAY)
+                - epoch(e.logged_at)
+            ) / 3600.0 >= 72
         ) AS pending_over_72_hours
 
     FROM calendar c

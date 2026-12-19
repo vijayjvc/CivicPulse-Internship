@@ -132,13 +132,16 @@ These figures are based on subdivision-level aggregates and should not be interp
 
 | Reported measure | Source / reproducible query |
 |---|---|
-| Validated, eligible and excluded totals | SQL sections 1–2 |
+| Validated, eligible and excluded totals | SQL section 1 |
+| Test, out-of-scope, invalid-close and blank-feeder counts | SQL section 2 |
 | Status counts, outstanding and closure rates | SQL section 3 |
 | Monthly totals, closed, outstanding and median duration | SQL section 4 |
 | Complaint category totals and outstanding | SQL section 5 |
 | Subdivision totals, status and restoration percentiles | SQL section 6 |
-| Test, out-of-scope, invalid-close and blank-feeder counts | SQL section 7 |
+| Restoration-observation completeness | SQL section 7 |
 | Reconciliation checks | SQL section 8 |
 | Dashboard KPI display | `app.py` reading `data/clean/validated_dockets.parquet`; centralized calculations in `pipeline/measures.py` |
+
+**Reporting note:** This report presents operational findings from the supplied validated dataset. Restoration-duration values are provisional until the client confirms the restoration timestamp definition. Rural-versus-urban SLA conclusions require approved subdivision classifications and application of the supplied category-specific targets.
 
 **Reporting note:** This report presents operational findings from the supplied validated dataset. Restoration-duration values are provisional until the client confirms the restoration timestamp definition. Rural-versus-urban SLA conclusions require approved subdivision classifications and application of the supplied category-specific targets.
