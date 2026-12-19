@@ -91,7 +91,7 @@ WHERE eligible = TRUE
 GROUP BY subdivision
 ORDER BY outstanding DESC;
 
--- 7. Restoration-observation completeness by subdivision
+-- 7. Overall restoration-observation completeness
 SELECT
     COUNT(*) FILTER (
         WHERE eligible = TRUE AND UPPER(TRIM(status)) = 'CLOSED'

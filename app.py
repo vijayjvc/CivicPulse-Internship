@@ -102,19 +102,27 @@ st.dataframe(
     width="stretch"
 )
 
-# Daily operational metrics using the same dashboard filters.
+
+# Daily operational metrics with historical carry-forward.
+# Month selection controls displayed dates, not historical backlog inputs.
+
 st.subheader("Daily complaints and backlog trend")
 
-daily_source = f[
-    f["logged_at"].notna()
+daily_source = df[
+    df["nature"].isin(selected_cats)
+    & df["subdivision"].isin(selected_subs)
 ].copy()
 
 daily_source["logged_at"] = pd.to_datetime(
-    daily_source["logged_at"]
+    daily_source["logged_at"], errors="coerce"
 )
 daily_source["closed_at"] = pd.to_datetime(
-    daily_source["closed_at"]
+    daily_source["closed_at"], errors="coerce"
 )
+
+daily_source = daily_source[
+    daily_source["logged_at"].notna()
+].copy()
 
 report_start = pd.Timestamp("2025-11-01")
 report_end = pd.Timestamp("2026-10-31")
@@ -147,7 +155,7 @@ for day in calendar:
 
     age_hours = (
         cutoff - pending["logged_at"]
-    ).dt.total_seconds() / 3600
+    ).dt.total_seconds() / 3600.0
 
     daily_rows.append({
         "Date": day,
@@ -163,27 +171,33 @@ for day in calendar:
 
 daily_df = pd.DataFrame(daily_rows).set_index("Date")
 
+# Apply month selection to displayed dates only.
+daily_display_df = daily_df[
+    daily_df.index.strftime("%Y-%m").isin(selected_months)
+]
+
 st.line_chart(
-    daily_df[
+    daily_display_df[
         ["Complaints logged", "Complaints closed"]
     ]
 )
 
 st.line_chart(
-    daily_df[["End-of-day backlog"]]
+    daily_display_df[["End-of-day backlog"]]
 )
 
 st.subheader("Daily backlog aging")
 
 st.area_chart(
-    daily_df[
+    daily_display_df[
         ["Under 24 hours", "24 to 72 hours", "Over 72 hours"]
     ]
 )
 
 st.caption(
-    "Backlog aging bands are descriptive operational categories, "
-    "not approved regulatory SLA thresholds."
+    "Backlog includes unresolved eligible complaints carried forward "
+    "from earlier dates. Aging bands are descriptive operational "
+    "categories, not approved regulatory SLA thresholds."
 )
 
 
